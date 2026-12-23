@@ -1,26 +1,36 @@
-"""Write one 3 PM text from an empty desk mug to /output/entry.txt."""
+#!/usr/bin/env python3
+"""Write the Empty Mug entry line to entry.txt in the output directory."""
 
 import os
+from pathlib import Path
 
-TEXT = (
-    "3 PM. You've microwaved me twice and drank me zero times. "
-    "Refill me with fresh coffee, please \u2014 I'm a mug, not a merry-go-round."
-)
+ENTRY = "3 PM. You've microwaved me twice and drank me zero times. Refill me with fresh coffee, please — I'm a mug, not a merry-go-round."
 
 
-def validate(text: str) -> None:
-    if not 1 <= len(text) <= 160:
-        raise ValueError(f"text must be 1-160 characters, got {len(text)}")
-    if not text.strip():
-        raise ValueError("text must not be only whitespace")
-    text.encode("utf-8")
+def validate(text):
+    """Check that text is a single, well-formed entry line."""
+    if not isinstance(text, str):
+        raise ValueError("entry must be a string")
+    if not text or not text.strip():
+        raise ValueError("entry must not be empty or whitespace only")
+    if len(text) < 1 or len(text) > 160:
+        raise ValueError("entry must be between 1 and 160 characters")
+    if "\n" in text or "\r" in text:
+        raise ValueError("entry must be exactly one line")
+    if text != text.strip():
+        raise ValueError("entry must not have leading or trailing spaces")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    if text[-1] not in ".!?":
+        raise ValueError("entry must end with sentence punctuation")
+    return text
 
 
-def main() -> None:
-    validate(TEXT)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(TEXT + "\n")
+def main():
+    validate(ENTRY)
+    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "entry.txt").write_text(ENTRY + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
